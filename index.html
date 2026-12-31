@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Открытка</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8e0000; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center;
+         touch-action: none; user-select: none; -webkit-user-select: none; font: 16px system-ui, sans-serif; color: #fff; }
+  #scene { width: min(94vw, 120vh); aspect-ratio: 1800 / 1280; perspective: 1400px; cursor: grab; }
+  #card { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+        backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  img + img { transform: rotateY(180deg); }
+  p { margin: 24px 16px 0; opacity: .85; }
+</style>
+</head>
+<body>
+<div id="scene" tabindex="0" role="button" aria-label="Перевернуть открытку">
+  <div id="card">
+    <img src="front.jpg" alt="Лицевая сторона открытки">
+    <img src="back.jpg" alt="Оборотная сторона открытки">
+  </div>
+</div>
+<p>Проведите пальцем, чтобы перевернуть</p>
+<script>
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    if (tg.isVersionAtLeast('7.7')) tg.disableVerticalSwipes();
+  }
+  const scene = document.getElementById('scene');
+  const card = document.getElementById('card');
+  let angle = 0, startX = null, startAngle = 0, moved = 0;
+
+  function show(value, smooth) {
+    card.style.transition = smooth ? 'transform .5s ease-out' : 'none';
+    card.style.transform = `rotateY(${value}deg)`;
+  }
+  document.body.addEventListener('pointerdown', e => {
+    startX = e.clientX; startAngle = angle; moved = 0;
+    document.body.setPointerCapture(e.pointerId);
+  });
+  document.body.addEventListener('pointermove', e => {
+    if (startX === null) return;
+    const dx = e.clientX - startX;
+    moved = Math.max(moved, Math.abs(dx));
+    angle = startAngle + Math.max(-180, Math.min(180, dx / scene.offsetWidth * 220));
+    show(angle);
+  });
+  function release() {
+    if (startX === null) return;
+    startX = null;
+    if (moved < 8) angle = startAngle + 180;                 // касание
+    else {
+      const diff = angle - startAngle;
+      angle = startAngle + (Math.abs(diff) > 45 ? Math.sign(diff) * 180 : 0);
+    }
+    show(angle, true);
+  }
+  document.body.addEventListener('pointerup', release);
+  document.body.addEventListener('pointercancel', release);
+  scene.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); angle += 180; show(angle, true); }
+  });
+</script>
+</body>
+</html>
